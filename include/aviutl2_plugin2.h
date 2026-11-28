@@ -1325,6 +1325,22 @@ struct aviutl2_edit_handle {
    * Get the Direct3D device used by the host application
    */
   struct ID3D11Device3 *(*get_direct3d_device)(void);
+
+  /**
+   * Enumerate figure names via callback function (func_proc_enum_figure)
+   * @param param Pointer to arbitrary user data
+   * @param func_proc_enum_figure Callback function for figure name enumeration
+   */
+  void (*enum_figure_name)(void *param,
+                           void (*func_proc_enum_figure)(void *param, wchar_t const *name));
+
+  /**
+   * Enumerate wipe names via callback function (func_proc_enum_transition)
+   * @param param Pointer to arbitrary user data
+   * @param func_proc_enum_transition Callback function for wipe name enumeration
+   */
+  void (*enum_transition_name)(void *param,
+                               void (*func_proc_enum_transition)(void *param, wchar_t const *name));
 };
 
 /**

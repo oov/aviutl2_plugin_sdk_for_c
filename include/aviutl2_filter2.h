@@ -952,8 +952,7 @@ struct aviutl2_effect_item_param {
 /**
  * Anchor processing section structure
  * Can be used in the callback function for dragging an anchor point.
- * Generic data items can be updated in the callback function.
- * Note: Changes to track bar items are planned for the future.
+ * The data referenced by the value field of generic data items can be updated in the callback function.
  */
 struct aviutl2_anchor_section {
   /** Index of the anchor specified in an aviutl2_anchor_handle function */
@@ -968,7 +967,10 @@ struct aviutl2_anchor_section {
   /** Coordinates where dragging the anchor began */
   float origin_x, origin_y, origin_z;
 
-  /** Pointer to parameter data specified in an aviutl2_anchor_handle function */
+  /**
+   * Parameter data passed to set_anchor_move_point_param()
+   * The parameter data as it was when dragging began is set here.
+   */
   void *param;
 
   /** User data pointer (set when FLAG_USERDATA is enabled), returned by func_create() */
@@ -982,18 +984,57 @@ struct aviutl2_anchor_section {
 
   /** Handle of this object's effect */
   aviutl2_effect_handle effect;
+
+  /**
+   * Set the value of the specified track bar item
+   * @param filter_item_track Pointer to the target FILTER_ITEM_TRACK
+   * @param index Value index (corresponds to the index in TRACK_INFO::param)
+   * @param value Value to set
+   */
+  void (*set_filter_item_track_value)(void *filter_item_track, int index, float value);
+};
+
+/**
+ * Anchor flag constants
+ */
+enum {
+  aviutl2_anchor_handle_flag_screen_position = 1, /**< Use screen coordinates */
+  aviutl2_anchor_handle_flag_small_point = 2,      /**< Use a small anchor point (for draggable anchor points) */
 };
 
 /**
  * Anchor operation handle structure
+ * The default coordinate system for anchors is the object coordinate system.
  */
 struct aviutl2_anchor_handle {
+  /**
+   * Deprecated in favor of the new functions.
+   */
+  void (*deprecated_set_anchor_move_point)(int index,
+                                           float x,
+                                           float y,
+                                           float z,
+                                           int flag,
+                                           void *param,
+                                           void (*func_proc_anchor)(struct aviutl2_anchor_section *anchor));
+
+  /**
+   * Deprecated in favor of the new functions.
+   */
+  void (*deprecated_set_anchor_line)(float x0,
+                                     float y0,
+                                     float z0,
+                                     float x1,
+                                     float y1,
+                                     float z1,
+                                     int flag,
+                                     struct aviutl2_pixel_rgba color);
+
   /**
    * Set a draggable anchor point.
    * @param index Arbitrary anchor index, set in aviutl2_anchor_section
    * @param x,y,z Anchor coordinates in object coordinate space
-   * @param flag Anchor flags (currently specify 0)
-   * @param param Pointer to arbitrary parameter data, set in aviutl2_anchor_section
+   * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
    * @param func_proc_anchor Callback for dragging the anchor
    */
   void (*set_anchor_move_point)(int index,
@@ -1001,15 +1042,29 @@ struct aviutl2_anchor_handle {
                                 float y,
                                 float z,
                                 int flag,
-                                void *param,
                                 void (*func_proc_anchor)(struct aviutl2_anchor_section *anchor));
 
   /**
-   * Set an anchor line.
+   * Like set_anchor_move_point(), but also passes arbitrary parameter data (param, param_size).
+   * The parameter data is copied into memory allocated by the anchor controller and set in aviutl2_anchor_section.
+   * The parameter data as it was when dragging began is set in aviutl2_anchor_section.
+   * @param param Pointer to arbitrary parameter data
+   * @param param_size Size of arbitrary parameter data (if 0, the param pointer itself is set in aviutl2_anchor_section)
+   */
+  void (*set_anchor_move_point_param)(int index,
+                                      float x,
+                                      float y,
+                                      float z,
+                                      int flag,
+                                      void *param,
+                                      int param_size,
+                                      void (*func_proc_anchor)(struct aviutl2_anchor_section *anchor));
+
+  /**
+   * Set an anchor line in the default color.
    * @param x0,y0,z0 Start coordinates of the anchor line
    * @param x1,y1,z1 End coordinates of the anchor line
-   * @param flag Anchor flags (currently specify 0)
-   * @param color Anchor line color
+   * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
    */
   void (*set_anchor_line)(float x0,
                           float y0,
@@ -1017,8 +1072,42 @@ struct aviutl2_anchor_handle {
                           float x1,
                           float y1,
                           float z1,
-                          int flag,
-                          struct aviutl2_pixel_rgba color);
+                          int flag);
+
+  /**
+   * Set a dashed anchor line in the specified color.
+   * @param x0,y0,z0 Start coordinates of the anchor line
+   * @param x1,y1,z1 End coordinates of the anchor line
+   * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
+   * @param color Anchor line color
+   */
+  void (*set_anchor_line_color)(float x0,
+                                float y0,
+                                float z0,
+                                float x1,
+                                float y1,
+                                float z1,
+                                int flag,
+                                struct aviutl2_pixel_rgba color);
+
+  /**
+   * Set an anchor point in the default color.
+   * @param x,y,z Anchor coordinates
+   * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
+   */
+  void (*set_anchor_point)(float x, float y, float z, int flag);
+
+  /**
+   * Set a hollow anchor point in the specified color.
+   * @param x,y,z Anchor coordinates
+   * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
+   * @param color Anchor color
+   */
+  void (*set_anchor_point_color)(float x,
+                                 float y,
+                                 float z,
+                                 int flag,
+                                 struct aviutl2_pixel_rgba color);
 };
 
 //--------------------------------
