@@ -44,6 +44,15 @@ struct aviutl2_edit_section;
 struct aviutl2_xmmatrix;
 
 /**
+ * C representation of DirectXMath XMFLOAT3
+ */
+struct aviutl2_xmfloat3 {
+  float x;
+  float y;
+  float z;
+};
+
+/**
  * Object handle
  */
 #ifndef AVIUTL2_OBJECT_HANDLE_DEFINED
@@ -335,6 +344,36 @@ struct aviutl2_filter_item_select {
      */
     int value;
   } *list;
+};
+
+/**
+ * Font selection filter item
+ * Example: struct aviutl2_filter_item_font font = { L"font", L"Font", L"MS UI Gothic" };
+ */
+struct aviutl2_filter_item_font {
+  /** Setting type (L"font") */
+  wchar_t const *type;
+
+  /** Setting name */
+  wchar_t const *name;
+
+  /** Setting value; updated to a pointer to the current value when the filter function is called */
+  wchar_t const *value;
+};
+
+/**
+ * Figure selection filter item
+ * Example: struct aviutl2_filter_item_figure figure = { L"figure", L"Figure", L"Triangle" };
+ */
+struct aviutl2_filter_item_figure {
+  /** Setting type (L"figure") */
+  wchar_t const *type;
+
+  /** Setting name */
+  wchar_t const *name;
+
+  /** Setting value; updated to a pointer to the current value when the filter function is called */
+  wchar_t const *value;
 };
 
 /**
@@ -1000,6 +1039,7 @@ struct aviutl2_anchor_section {
 enum {
   aviutl2_anchor_handle_flag_screen_position = 1, /**< Use screen coordinates */
   aviutl2_anchor_handle_flag_small_point = 2,      /**< Use a small anchor point (for draggable anchor points) */
+  aviutl2_anchor_handle_flag_snap = 4,             /**< Snap anchors to coordinates set by set_anchor_target() when moved */
 };
 
 /**
@@ -1108,6 +1148,14 @@ struct aviutl2_anchor_handle {
                                  float z,
                                  int flag,
                                  struct aviutl2_pixel_rgba color);
+
+  /**
+   * Set coordinates for anchor snapping
+   * @param pos_list Pointer to a list of target coordinates
+   * @param pos_num Number of target coordinates
+   * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
+   */
+  void (*set_anchor_target)(struct aviutl2_xmfloat3 *pos_list, int pos_num, int flag);
 };
 
 //--------------------------------
@@ -1668,6 +1716,16 @@ struct aviutl2_filter_proc_video {
    * Set to NULL if anchors cannot be set
    */
   struct aviutl2_anchor_handle *anchor;
+
+  /**
+   * Draw the current object as individual objects
+   * Must be called while incrementing the index for the number of individual objects to draw
+   * The current object's image is discarded after this function executes
+   * @param index Index of the individual object to draw
+   * @param num Number of individual objects to draw
+   * @param offset Base time offset (seconds) for the individual object to draw
+   */
+  void (*exec_multi_object)(int index, int num, double offset);
 };
 
 /**

@@ -997,6 +997,13 @@ struct aviutl2_edit_section {
    * @return true if obtained
    */
   bool (*get_effect_type_flag)(aviutl2_effect_handle effect, int *type, int *flag);
+
+  /**
+   * Get the handle of the object that owns the specified effect
+   * @param effect Effect handle
+   * @return Object handle (returns NULL if it cannot be obtained)
+   */
+  aviutl2_object_handle (*get_object_handle)(aviutl2_effect_handle effect);
 };
 
 /**
@@ -1367,10 +1374,10 @@ enum {
  * Effect flag constants (may be extended in the future)
  */
 enum {
-  aviutl2_effect_flag_video = 1,  /**< Supports video */
-  aviutl2_effect_flag_audio = 2,  /**< Supports audio */
+  aviutl2_effect_flag_video = 1,  /**< Supports applying image filters */
+  aviutl2_effect_flag_audio = 2,  /**< Supports applying audio filters */
   aviutl2_effect_flag_filter = 4, /**< Supports filter object */
-  aviutl2_effect_flag_camera = 8, /**< Supports camera effects */
+  aviutl2_effect_flag_camera = 8, /**< Supports applying camera effects */
 };
 
 /**
