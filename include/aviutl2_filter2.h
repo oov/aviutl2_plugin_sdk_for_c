@@ -44,15 +44,6 @@ struct aviutl2_edit_section;
 struct aviutl2_xmmatrix;
 
 /**
- * C representation of DirectXMath XMFLOAT3
- */
-struct aviutl2_xmfloat3 {
-  float x;
-  float y;
-  float z;
-};
-
-/**
  * Object handle
  */
 #ifndef AVIUTL2_OBJECT_HANDLE_DEFINED
@@ -90,6 +81,15 @@ static inline struct aviutl2_pixel_rgba aviutl2_pixel_rgba_from_code(int code) {
   };
   return color;
 }
+
+/**
+ * XYZ structure
+ */
+struct aviutl2_vector_xyz {
+  float x;
+  float y;
+  float z;
+};
 
 /**
  * Setting names must be unique within each filter (only for items whose values are saved).
@@ -216,12 +216,22 @@ struct aviutl2_filter_item_check_section {
   bool const multi_section;
 };
 
+enum aviutl2_filter_item_color_flag {
+  aviutl2_filter_item_color_flag_use_undefined = 1, /**< Whether to use unspecified */
+  aviutl2_filter_item_color_flag_use_alpha_channel = 8, /**< Whether to use alpha values */
+};
+
 /**
  * Color picker filter item
+ * Example:
+ *   struct aviutl2_filter_item_color color = {
+ *     L"color2", L"Color", { 0xffffffff }, 0, false
+ *   };
  */
 struct aviutl2_filter_item_color {
   /**
-   * Setting type (L"color")
+   * Setting type (L"color2")
+   * Backward compatibility with previous type L"color" is supported
    */
   wchar_t const *type;
 
@@ -233,6 +243,7 @@ struct aviutl2_filter_item_color {
   /**
    * Color value
    * Accessible as uint32_t code or as separate components
+   * Updated to current value when the filter function is called
    */
   union {
     /**
@@ -247,10 +258,33 @@ struct aviutl2_filter_item_color {
       uint8_t b;
       uint8_t g;
       uint8_t r;
-      uint8_t x;
+      uint8_t a;
     };
   } value;
+
+  /**
+   * Setting flags (aviutl2_filter_item_color_flag)
+   */
+  int const flag;
+
+  /**
+   * Whether the color is unspecified
+   * Updated when the filter function is called if aviutl2_filter_item_color_flag_use_undefined is set
+   */
+  bool is_undefined;
 };
+
+/** Get the color value as an aviutl2_pixel_rgba structure */
+static inline struct aviutl2_pixel_rgba
+aviutl2_filter_item_color_get_color(struct aviutl2_filter_item_color const *item) {
+  struct aviutl2_pixel_rgba color = {
+    item->value.r,
+    item->value.g,
+    item->value.b,
+    item->value.a,
+  };
+  return color;
+}
 
 /**
  * Color list filter item
@@ -265,10 +299,10 @@ struct aviutl2_filter_item_color {
  *   };
  */
 struct aviutl2_filter_item_color_list_value {
-  /** Setting color value */
+  /** Setting value */
   struct aviutl2_pixel_rgba color;
 
-  /** Color position (0 to 10000) */
+  /** Position (0 to 10000) */
   unsigned int position : 31;
 
   /** Whether the color is unspecified */
@@ -986,6 +1020,19 @@ struct aviutl2_effect_item_param {
   char const *value;   /**< Setting value (UTF-8), same format as setting value in alias file */
 };
 
+/**
+ * Camera control parameter structure
+ */
+struct aviutl2_camera_param {
+  struct aviutl2_vector_xyz pos;      /**< Camera coordinates */
+  struct aviutl2_vector_xyz target;   /**< Camera target coordinates */
+  struct aviutl2_vector_xyz focus;    /**< Camera focus coordinates (used as the depth-of-field focus point) */
+  struct aviutl2_vector_xyz up;       /**< Camera up direction unit vector */
+  float angle;                        /**< Camera tilt */
+  float distance;                     /**< Distance from the camera to the screen */
+  float bokeh;                        /**< Camera depth blur strength */
+};
+
 //--------------------------------
 
 /**
@@ -1155,7 +1202,7 @@ struct aviutl2_anchor_handle {
    * @param pos_num Number of target coordinates
    * @param flag Anchor flags (aviutl2_anchor_handle_flag_*)
    */
-  void (*set_anchor_target)(struct aviutl2_xmfloat3 *pos_list, int pos_num, int flag);
+  void (*set_anchor_target)(struct aviutl2_vector_xyz *pos_list, int pos_num, int flag);
 };
 
 //--------------------------------
@@ -1726,6 +1773,14 @@ struct aviutl2_filter_proc_video {
    * @param offset Base time offset (seconds) for the individual object to draw
    */
   void (*exec_multi_object)(int index, int num, double offset);
+
+  /**
+   * Get camera control parameters applied to the current object
+   * @param param Pointer to parameter storage
+   * @param param_size Size of parameter storage. Only that size is retrieved
+   * @return false if the object is not subject to camera control
+   */
+  bool (*get_camera_param)(struct aviutl2_camera_param *param, int param_size);
 };
 
 /**
